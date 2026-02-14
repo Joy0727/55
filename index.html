@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>52 Reasons My Heart Knows</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: #000;
+            color: #fff;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        #ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .ui-element {
+            pointer-events: auto;
+        }
+
+        #mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            cursor: pointer;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        #mode-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        #hint-text {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1rem;
+            opacity: 0;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(255, 182, 193, 0.5);
+            transition: opacity 0.5s ease;
+        }
+
+        #progress-indicator {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1rem;
+            opacity: 0;
+            text-shadow: 0 0 10px rgba(255, 182, 193, 0.5);
+        }
+
+        #card-reveal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 700px;
+            padding: 50px;
+            background: linear-gradient(135deg, #e8b8c8 0%, #d8a8b8 50%, #c898a8 100%);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 2px solid rgba(255, 182, 193, 0.5);
+            box-shadow: 0 8px 32px rgba(200, 150, 168, 0.3), 
+                        0 0 50px rgba(200, 150, 168, 0.2),
+                        inset 0 0 20px rgba(255, 255, 255, 0.15);
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(0.9);
+            position: relative;
+            z-index: 100;
+        }
+        
+        /* 卡片22-52的背景样式（更暗） */
+        #card-reveal.dark-mode {
+            background: linear-gradient(135deg, #8b5a6b 0%, #7a4a5a 50%, #6a3a4a 100%);
+            border: 2px solid rgba(255, 182, 193, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 
+                        0 0 40px rgba(255, 182, 193, 0.2),
+                        inset 0 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #card-reveal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            border-radius: 20px;
+            pointer-events: none;
+        }
+
+        #card-number {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.2rem;
+            color: #ff69b4;
+            font-weight: bold;
+            z-index: 1;
+        }
+
+        #card-orientation {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 0.9rem;
+            color: #d4af37;
+            opacity: 0;
+        }
+
+        #card-title {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            font-weight: bold;
+            position: relative;
+            z-index: 1;
+        }
+
+        #card-text {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            text-align: left;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            min-height: 150px;
+            position: relative;
+            z-index: 1;
+            display: block;
+            width: 100%;
+            direction: ltr;
+            unicode-bidi: embed;
+            word-break: normal;
+        }
+
+        #confirm-button {
+            margin-top: 30px;
+            padding: 12px 40px;
+            font-size: 1rem;
+            background: rgba(255, 182, 193, 0.3);
+            border: 2px solid rgba(255, 182, 193, 0.5);
+            color: #fff;
+            cursor: pointer;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        #confirm-button:hover {
+            background: rgba(255, 182, 193, 0.5);
+            box-shadow: 0 0 20px rgba(255, 182, 193, 0.6);
+        }
+
+        #transition-text {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-size: 1.3rem;
+            opacity: 0;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+            color: #fff;
+            padding: 30px 40px;
+            line-height: 1.6;
+            max-width: 500px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 2px solid rgba(255, 182, 193, 0.4);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 182, 193, 0.3);
+            z-index: 200;
+        }
+
+        #final-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-size: 2.5rem;
+            opacity: 0;
+            text-shadow: 0 0 40px rgba(255, 182, 193, 0.9);
+            pointer-events: none;
+            max-width: 90%;
+        }
+
+        @media (max-width: 768px) {
+            #card-reveal {
+                width: 95%;
+                padding: 30px 20px;
+            }
+
+            #card-text {
+                font-size: 1rem;
+            }
+        }
+
+        /* ========== 情人节信封开启页（粉色主题） ========== */
+        #envelope-intro {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: radial-gradient(ellipse at 50% 30%, #2d1b2e 0%, #1a0f1a 50%, #0d060d 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #envelope-intro.hidden {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        /* 背景：清晰星点，暗→亮闪烁，稀疏随机 */
+        #envelope-intro::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 22% 28%, rgba(255, 255, 255, 0.98) 0%, transparent 1.5px),
+                radial-gradient(circle at 88% 18%, rgba(255, 182, 193, 0.95) 0%, transparent 1.2px),
+                radial-gradient(circle at 78% 82%, rgba(255, 192, 203, 0.95) 0%, transparent 1px),
+                radial-gradient(circle at 14% 68%, rgba(255, 105, 180, 0.92) 0%, transparent 1.5px),
+                radial-gradient(circle at 52% 48%, rgba(255, 255, 255, 0.96) 0%, transparent 1px),
+                radial-gradient(circle at 65% 35%, rgba(255, 182, 193, 0.95) 0%, transparent 1.2px),
+                radial-gradient(circle at 8% 88%, rgba(255, 255, 255, 0.96) 0%, transparent 1px),
+                radial-gradient(circle at 42% 12%, rgba(255, 192, 203, 0.94) 0%, transparent 1.5px),
+                radial-gradient(circle at 36% 72%, rgba(255, 105, 180, 0.9) 0%, transparent 1px),
+                radial-gradient(circle at 72% 58%, rgba(255, 255, 255, 0.95) 0%, transparent 1.2px),
+                radial-gradient(circle at 18% 42%, rgba(255, 182, 193, 0.93) 0%, transparent 1px),
+                radial-gradient(circle at 58% 8%, rgba(255, 192, 203, 0.94) 0%, transparent 1.5px),
+                radial-gradient(circle at 92% 62%, rgba(255, 255, 255, 0.96) 0%, transparent 1px);
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            animation: starTwinkle 4s ease-in-out infinite;
+        }
+
+        #envelope-intro::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 5% 52%, rgba(255, 182, 193, 0.95) 0%, transparent 1.2px),
+                radial-gradient(circle at 95% 78%, rgba(255, 255, 255, 0.96) 0%, transparent 1px),
+                radial-gradient(circle at 48% 92%, rgba(255, 192, 203, 0.94) 0%, transparent 1.5px),
+                radial-gradient(circle at 28% 15%, rgba(255, 105, 180, 0.92) 0%, transparent 1px),
+                radial-gradient(circle at 82% 42%, rgba(255, 255, 255, 0.95) 0%, transparent 1.2px),
+                radial-gradient(circle at 12% 35%, rgba(255, 182, 193, 0.93) 0%, transparent 1px),
+                radial-gradient(circle at 68% 75%, rgba(255, 192, 203, 0.94) 0%, transparent 1.5px);
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            animation: starTwinkle 4s ease-in-out infinite 1.2s;
+            pointer-events: none;
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { opacity: 0.22; }
+            45% { opacity: 1; }
+            55% { opacity: 1; }
+        }
+
+        .envelope-page-indicator {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            font-size: 0.9rem;
+            color: rgba(255, 182, 193, 0.8);
+            z-index: 2;
+        }
+
+        /* 信封容器（3D 透视）- 加大尺寸 */
+        .envelope-wrap {
+            position: relative;
+            width: min(520px, 92vw);
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+            perspective: 1200px;
+        }
+
+        .envelope-wrap.opening {
+            transform: scale(0.95);
+        }
+
+        /* 信封主体：华丽金边 + 粉白渐变 + 高光 */
+        .envelope-body {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1.5;
+            transform-style: preserve-3d;
+            background: linear-gradient(165deg, #fff5f8 0%, #fce4ec 22%, #f8bbd9 48%, #f48fb1 72%, #ec407a 100%);
+            border-radius: 14px;
+            border: 3px solid transparent;
+            background-clip: padding-box;
+            box-shadow:
+                0 0 0 1px rgba(212, 175, 55, 0.5),
+                0 0 0 4px rgba(255, 255, 255, 0.15),
+                0 0 20px rgba(212, 175, 55, 0.25),
+                0 28px 65px rgba(0, 0, 0, 0.4),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+                0 0 45px rgba(244, 143, 177, 0.45),
+                0 0 85px rgba(233, 30, 99, 0.15);
+            overflow: hidden;
+        }
+
+        .envelope-body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(105deg, transparent 0%, transparent 35%, rgba(255, 255, 255, 0.55) 48%, rgba(255, 255, 255, 0.75) 50%, transparent 52%, transparent 100%);
+            background-size: 200% 100%;
+            animation: envelopeShine 3s ease-in-out infinite;
+            border-radius: 14px;
+            pointer-events: none;
+        }
+
+        @keyframes envelopeShine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .envelope-body::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 36px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5) 10%, rgba(255, 228, 181, 0.4) 30%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 228, 181, 0.4) 70%, rgba(255, 255, 255, 0.5) 90%, transparent);
+            border-radius: 0 0 14px 14px;
+            box-shadow: 0 -3px 18px rgba(255, 255, 255, 0.25), 0 -1px 0 rgba(212, 175, 55, 0.2);
+        }
+
+        /* 封口波浪（3D 翻开）+ 金边感 */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 42%;
+            background: linear-gradient(180deg, #fff8fa 0%, #fce4ec 25%, #f8bbd9 65%, #f48fb1 100%);
+            border-radius: 14px 14px 50% 50% / 0 0 32% 32%;
+            box-shadow:
+                0 5px 22px rgba(0, 0, 0, 0.12),
+                0 0 28px rgba(255, 255, 255, 0.22),
+                0 2px 0 rgba(212, 175, 55, 0.15);
+            transform-origin: top center;
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            backface-visibility: hidden;
+        }
+
+        .envelope-wrap.opening .envelope-flap {
+            transform: rotateX(-160deg);
+        }
+
+        /* 心形锁扣 - 更大更闪 */
+        .envelope-seal {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .envelope-seal-heart {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(145deg, #ff6090, #e91e63 40%, #c2185b 100%);
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            box-shadow:
+                0 6px 25px rgba(233, 30, 99, 0.6),
+                0 0 30px rgba(255, 105, 180, 0.4),
+                inset 0 -3px 12px rgba(0, 0, 0, 0.25),
+                inset 0 3px 12px rgba(255, 255, 255, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .envelope-seal-heart::before,
+        .envelope-seal-heart::after {
+            content: '';
+            position: absolute;
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(145deg, #ff6090, #e91e63 40%, #c2185b 100%);
+            border-radius: 50%;
+            top: -50%;
+            left: -50%;
+            box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.35);
+        }
+
+        .envelope-seal-heart::after {
+            left: 0;
+            top: -50%;
+        }
+
+        .envelope-seal-gem {
+            position: relative;
+            z-index: 1;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle at 28% 28%, #fff, #ffcdd2 40%, #e91e63 70%, #b71c1c 100%);
+            border-radius: 50%;
+            box-shadow:
+                inset 0 -3px 6px rgba(0,0,0,0.35),
+                inset 0 2px 6px rgba(255,255,255,0.5),
+                0 0 20px rgba(255, 82, 82, 0.8),
+                0 4px 15px rgba(233, 30, 99, 0.5);
+            animation: gemSparkle 1.5s ease-in-out infinite;
+        }
+
+        @keyframes gemSparkle {
+            0%, 100% { filter: brightness(1); box-shadow: inset 0 -3px 6px rgba(0,0,0,0.35), inset 0 2px 6px rgba(255,255,255,0.5), 0 0 20px rgba(255, 82, 82, 0.8), 0 4px 15px rgba(233, 30, 99, 0.5); }
+            50% { filter: brightness(1.2); box-shadow: inset 0 -3px 6px rgba(0,0,0,0.3), inset 0 2px 8px rgba(255,255,255,0.6), 0 0 30px rgba(255, 82, 82, 1), 0 6px 20px rgba(233, 30, 99, 0.6); }
+        }
+
+        .envelope-seal-ring {
+            position: absolute;
+            left: 50%;
+            top: 100%;
+            transform: translate(-50%, 10px);
+            width: 32px;
+            height: 32px;
+            border: 4px solid rgba(255, 228, 181, 0.95);
+            border-radius: 50%;
+            box-shadow:
+                0 3px 12px rgba(0, 0, 0, 0.3),
+                0 0 18px rgba(255, 228, 181, 0.5);
+        }
+
+        .envelope-seal-glow {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 182, 193, 0.6) 0%, rgba(255, 105, 180, 0.3) 40%, transparent 70%);
+            animation: sealPulse 1.8s ease-in-out infinite;
+        }
+
+        .envelope-seal-glow::after {
+            content: '';
+            position: absolute;
+            inset: -20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.25) 0%, transparent 60%);
+            animation: sealPulse 1.8s ease-in-out infinite 0.3s;
+        }
+
+        @keyframes sealPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.5; }
+        }
+
+        .envelope-hint {
+            margin-top: 32px;
+            text-align: center;
+            font-size: 1.05rem;
+            color: rgba(255, 182, 193, 0.98);
+            text-shadow: 0 0 25px rgba(255, 105, 180, 0.5), 0 0 40px rgba(255, 182, 193, 0.3);
+            transition: opacity 0.4s ease;
+        }
+
+        #envelope-intro.letter-open .envelope-hint,
+        #envelope-intro.letter-open .envelope-hint-dots {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .envelope-hint-dots {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .envelope-hint-dots span {
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 182, 193, 0.8);
+            border-radius: 50%;
+            animation: dotBlink 1.5s ease-in-out infinite;
+        }
+
+        .envelope-hint-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .envelope-hint-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes dotBlink {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        /* ========== 信纸 ========== */
+        #letter-stage {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            z-index: 3;
+        }
+
+        #letter-stage.visible {
+            display: flex;
+        }
+
+        .letter-paper {
+            width: min(420px, 90vw);
+            min-height: 360px;
+            padding: 44px 40px;
+            background: linear-gradient(180deg, #f5f0e6 0%, #ebe4d5 30%, #e2d9c4 70%, #d9cfb8 100%);
+            border: 2px solid #b8a88a;
+            border-radius: 2px;
+            box-shadow:
+                0 28px 65px rgba(0, 0, 0, 0.4),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+                inset 0 1px 0 rgba(184, 168, 138, 0.3);
+            position: relative;
+            opacity: 0;
+            transform: scale(0.9);
+        }
+
+        .letter-paper.visible {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .letter-paper::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, rgba(184, 168, 138, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .letter-paper::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, rgba(184, 168, 138, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .letter-text {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.65rem;
+            line-height: 2.2;
+            color: #3d3528;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            letter-spacing: 0.02em;
+        }
+
+        .letter-continue {
+            display: block;
+            margin: 28px auto 0;
+            padding: 12px 36px;
+            font-size: 1rem;
+            background: linear-gradient(180deg, rgba(244, 143, 177, 0.4), rgba(233, 30, 99, 0.3));
+            border: 2px solid rgba(233, 30, 99, 0.5);
+            color: #fff;
+            border-radius: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(233, 30, 99, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .letter-continue:hover {
+            background: linear-gradient(180deg, rgba(244, 143, 177, 0.6), rgba(233, 30, 99, 0.5));
+            box-shadow: 0 6px 25px rgba(233, 30, 99, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <!-- 情人节信封开启页（最先显示） -->
+    <div id="envelope-intro">
+        <span class="envelope-page-indicator">1/4</span>
+        <div class="envelope-wrap" id="envelope-wrap">
+            <div class="envelope-body">
+                <div class="envelope-flap"></div>
+                <div class="envelope-seal" id="envelope-seal" title="点击打开">
+                    <span class="envelope-seal-glow"></span>
+                    <div class="envelope-seal-heart">
+                        <span class="envelope-seal-gem"></span>
+                    </div>
+                    <span class="envelope-seal-ring"></span>
+                </div>
+            </div>
+        </div>
+        <p class="envelope-hint">点击信封打开</p>
+        <div class="envelope-hint-dots">
+            <span></span><span></span><span></span>
+        </div>
+        <div id="letter-stage">
+            <div class="letter-paper" id="letter-paper">
+                <p class="letter-text">宝宝情人节快乐<br>希望你永远幸福<br>我会永远爱你！</p>
+                <button type="button" class="letter-continue" id="letter-continue">继续</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <!-- 背景音乐：July - In Love（请将 in-love.mp3 放入 audio 文件夹） -->
+    <audio id="bgm" loop preload="auto" crossorigin="anonymous">
+        <source src="audio/in-love.mp3" type="audio/mpeg">
+        <source src="audio/in-love.ogg" type="audio/ogg">
+    </audio>
+    
+    <div id="ui-overlay">
+        <!-- Mode Toggle -->
+        <button id="mode-toggle" class="ui-element">Mouse Mode</button>
+
+        <!-- Progress Indicator -->
+        <div id="progress-indicator">0 / 52</div>
+
+        <!-- Hint Text -->
+        <div id="hint-text"></div>
+
+        <!-- Card Reveal Panel -->
+        <div id="card-reveal" class="ui-element">
+            <div id="card-number"></div>
+            <div id="card-orientation">Reversed</div>
+            <div id="card-title"></div>
+            <div id="card-text"></div>
+            <button id="confirm-button" class="ui-element">Confirm</button>
+        </div>
+
+        <!-- Transition Text -->
+        <div id="transition-text">宝宝我爱的是你的，是真实的你，因为你本身就很好很好。</div>
+
+        <!-- Final Text -->
+        <div id="final-text">It was never just the moments.<br>It was always who you are.</div>
+
+        </div>
+
+    <!-- 结尾烟花秀（抽完 52 张后显示，最后打出「新年快乐」） -->
+    <div id="firework-overlay" style="position:fixed;inset:0;z-index:2000;display:none;background:#070a12;pointer-events:auto;">
+      <canvas id="firework-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;"></canvas>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469404/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1640029074/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1620248257/drawing_utils.js"></script>
+    <script>
+        // 确保全局可用
+        window.Hands = Hands;
+        window.Camera = Camera;
+    </script>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
